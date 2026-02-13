@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Shree Online Work Kshipra - Customer Entry</title>
+<style>
+body{
+font-family: Arial;
+background: linear-gradient(45deg,#141e30,#243b55);
+text-align:center;
+color:white;
+}
+.container{
+background:white;
+color:black;
+width:600px;
+margin:20px auto;
+padding:20px;
+border-radius:15px;
+box-shadow:0 0 15px black;
+}
+input, select{
+width:90%;
+padding:8px;
+margin:6px;
+border-radius:8px;
+border:1px solid gray;
+}
+button{
+padding:6px 10px;
+margin:2px;
+border:none;
+border-radius:6px;
+cursor:pointer;
+font-weight:bold;
+}
+.save{background:green;color:white;}
+.print{background:blue;color:white;}
+.edit{background:orange;color:white;}
+.delete{background:red;color:white;}
+.open{background:purple;color:white;}
+table{
+width:95%;
+margin:20px auto;
+border-collapse:collapse;
+background:white;
+color:black;
+}
+th,td{
+border:1px solid gray;
+padding:8px;
+}
+th{
+background:#243b55;
+color:white;
+}
+.totalBox{
+font-size:18px;
+margin:15px;
+}
+</style>
+</head>
+<body>
+
+<h1>Shree Online Work Kshipra</h1>
+
+<div class="container">
+<h2>Customer Entry Form</h2>
+<input type="hidden" id="editIndex">
+<input type="text" id="name" placeholder="Customer Name"><br>
+<input type="text" id="work" placeholder="Work Name"><br>
+<input type="text" id="mobile" placeholder="Mobile Number"><br>
+<input type="text" id="tracking" placeholder="Tracking Number"><br>
+<select id="paymentMode">
+<option value="">Select Payment Mode</option>
+<option value="Cash">Cash</option>
+<option value="Online">Online</option>
+</select><br>
+<input type="number" id="amount" placeholder="Amount"><br>
+<input type="file" id="attachment"><br>
+<button class="save" onclick="saveData()">Save / Update</button>
+</div>
+
+<h2>Saved Entries</h2>
+<table>
+<thead>
+<tr>
+<th>No</th>
+<th>Name</th>
+<th>Work</th>
+<th>Mobile</th>
+<th>Tracking</th>
+<th>Payment</th>
+<th>Amount</th>
+<th>Attachment</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="entriesTable"></tbody>
+</table>
+
+<div class="totalBox">
+<b>Total Amount: ₹ <span id="totalAmount">0</span></b>
+</div>
+
+<script>
+let allEntries = JSON.parse(localStorage.getItem("allEntries")) || [];
+
+function saveData(){
+let name=document.getElementById("name").value.trim();
+let work=document.getElementById("work").value.trim();
+let mobile=document.getElementById("mobile").value.trim();
+let tracking=document.getElementById("tracking").value.trim();
+let paymentMode=document.getElementById("paymentMode").value;
+let amount=parseFloat(document.getElementById("amount").value)||0;
+let editIndex=document.getElementById("editIndex").value;
+let fileInput=document.getElementById("attachment");
+
+if(!name || !work || !mobile){
+alert("Please fill required fields ❌");
+return;
+}
+
+let fileName="", fileData="";
+
+// Editing without new file
+if(editIndex!=="" && fileInput.files.length===0){
+fileName=allEntries[editIndex].fileName;
+fileData=allEntries[editIndex].fileData;
+saveEntry(name,work,mobile,tracking,paymentMode,amount,fileName,fileData,editIndex);
+return;
+}
+
+// New file selected
+if(fileInput.files.length>0){
+let file=fileInput.files[0];
+if(file.size>2*1024*1024){
+alert("File must be under 2MB ❌");
+return;
+}
+let reader=new FileReader();
+reader.onload=function(e){
+fileName=file.name;
+fileData=e.target.result;
+saveEntry(name,work,mobile,tracking,paymentMode,amount,fileName,fileData,editIndex);
+};
+reader.readAsDataURL(file);
+}else{
+saveEntry(name,work,mobile,tracking,paymentMode,amount,"","",editIndex);
+}
+}
+
+function saveEntry(name,work,mobile,tracking,paymentMode,amount,fileName,fileData,editIndex){
+let data={name,work,mobile,tracking,paymentMode,amount,fileName,fileData};
+if(editIndex===""){ allEntries.push(data); }else{ allEntries[editIndex]=data; }
+localStorage.setItem("allEntries",JSON.stringify(allEntries));
+clearForm(); displayEntries();
+}
+
+function clearForm(){
+document.getElementById("name").value="";
+document.getElementById("work").value="";
+document.getElementById("mobile").value="";
+document.getElementById("tracking").value="";
+document.getElementById("paymentMode").value="";
+document.getElementById("amount").value="";
+document.getElementById("attachment").value="";
+document.getElementById("editIndex").value="";
+}
+
+function displayEntries(){
+let table=document.getElementById("entriesTable");
+table.innerHTML="";
+let total=0;
+allEntries.forEach((entry,index)=>{
+total+=parseFloat(entry.amount)||0;
+table.innerHTML+=`
+<tr>
+<td>${index+1}</td>
+<td>${entry.name}</td>
+<td>${entry.work}</td>
+<td>${entry.mobile}</td>
+<td>${entry.tracking}</td>
+<td>${entry.paymentMode}</td>
+<td>₹ ${entry.amount}</td>
+<td>${entry.fileData ? `<button class="open" onclick="openFile(${index})">Open</button>` : ""}</td>
+<td>
+<button class="print" onclick="printReceipt(${index})">Print</button>
+<button class="edit" onclick="editEntry(${index})">Edit</button>
+<button class="delete" onclick="deleteEntry(${index})">Delete</button>
+</td>
+</tr>
+`;
+});
+document.getElementById("totalAmount").innerText=total;
+}
+
+function openFile(index){
+let fileData=allEntries[index].fileData;
+if(fileData){
+let newTab=window.open();
+newTab.document.write(`<iframe src="${fileData}" width="100%" height="100%" style="border:none;"></iframe>`);
+}
+}
+
+function printReceipt(index){
+let data=allEntries[index];
+let receiptWindow=window.open("","","width=600,height=600");
+receiptWindow.document.write(`
+<h2 style="text-align:center;">Shree Online Work Kshipra</h2>
+<hr>
+<p><b>Name:</b> ${data.name}</p>
+<p><b>Work:</b> ${data.work}</p>
+<p><b>Mobile:</b> ${data.mobile}</p>
+<p><b>Tracking:</b> ${data.tracking}</p>
+<p><b>Payment:</b> ${data.paymentMode}</p>
+<p><b>Amount:</b> ₹${data.amount}</p>
+<hr>
+<h3 style="text-align:center;">Thank You 🙏</h3>
+`);
+receiptWindow.document.close();
+receiptWindow.print();
+}
+
+function editEntry(index){
+let data=allEntries[index];
+document.getElementById("name").value=data.name;
+document.getElementById("work").value=data.work;
+document.getElementById("mobile").value=data.mobile;
+document.getElementById("tracking").value=data.tracking;
+document.getElementById("paymentMode").value=data.paymentMode;
+document.getElementById("amount").value=data.amount;
+document.getElementById("editIndex").value=index;
+window.scrollTo(0,0);
+}
+
+function deleteEntry(index){
+if(confirm("Delete this entry?")){
+allEntries.splice(index,1);
+localStorage.setItem("allEntries",JSON.stringify(allEntries));
+displayEntries();
+}
+}
+
+displayEntries();
+</script>
+
+</body>
+</html>
